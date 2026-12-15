@@ -1982,10 +1982,10 @@ function base64UrlToUint8Array(value){
   if(Array.isArray(value)) return Uint8Array.from(value);
   if(value && typeof value === "object"){
     if(Array.isArray(value.data)) return Uint8Array.from(value.data);
-    const numericKeys = Object.keys(value).filter(key=>/^\\d+$/.test(key)).sort((a,b)=>Number(a)-Number(b));
+    const numericKeys = Object.keys(value).filter(key=>/^\d+$/.test(key)).sort((a,b)=>Number(a)-Number(b));
     if(numericKeys.length) return Uint8Array.from(numericKeys.map(key=>Number(value[key])));
   }
-  let encoded = String(value ?? "").trim().replace(/^["']|["']$/g,"").replace(/\\s+/g,"");
+  let encoded = String(value ?? "").trim().replace(/^["']|["']$/g,"").replace(/\s+/g,"");
   if(encoded.startsWith("data:") && encoded.includes(",")) encoded = encoded.slice(encoded.indexOf(",")+1);
   encoded = encoded.replace(/-/g,"+").replace(/_/g,"/").replace(/=+$/,"");
   if(!encoded || !/^[A-Za-z0-9+/]+$/.test(encoded) || encoded.length % 4 === 1){
