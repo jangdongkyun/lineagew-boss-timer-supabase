@@ -5503,6 +5503,41 @@ body {
   text-overflow:ellipsis!important;
 }
 
+/* 컷 입력 행의 각 칸을 상단 정보 행과 같은 비율로 정렬 */
+#bossList .boss-actions,
+#bossSearchModalCard .boss-actions{
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.9fr) minmax(0,1fr)!important;
+  gap:5px!important;
+}
+#bossList .boss-actions .cut-time input,
+#bossSearchModalCard .boss-actions .cut-time input{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+#bossList .boss-main,
+#bossSearchModalCard .boss-main{
+  width:100%!important;
+  justify-self:stretch!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+}
+#bossList .boss-name,
+#bossSearchModalCard .boss-name{
+  display:block!important;
+  width:100%!important;
+  text-align:center!important;
+}
+@media(max-width:380px){
+  #bossList .boss-actions,
+  #bossSearchModalCard .boss-actions{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.9fr) minmax(0,1fr)!important;
+    gap:3px!important;
+  }
+}
+
 /* 미등록 횟수 표시를 현재컷 버튼과 같은 넓은 버튼형으로 */
 #bossList .unregistered-count{
   display:block!important;
