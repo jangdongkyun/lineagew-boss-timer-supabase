@@ -114,6 +114,16 @@ async function registerCut(bossId, cutAt) {
 export async function addCut({ bossId, cutAt }) {
   return await registerCut(bossId, cutAt);
 }
+export async function addCurrentCut({ bossId }) {
+  const id = String(bossId || "");
+  if (!id) throw new Error("보스 ID를 확인해 주세요.");
+  const { data, error } = await supabase.rpc("botam_register_boss_cut_now", {
+    p_boss_id: id
+  });
+  if (error) throw error;
+  const row = data || {};
+  return { id, ...row, boss_id: id };
+}
 export async function updateCutTime({ recordId, cutAt }) {
   await requireAdminClient();
   await registerCut(recordId, cutAt);
