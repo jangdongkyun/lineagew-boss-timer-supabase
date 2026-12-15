@@ -4468,6 +4468,7 @@ const spawnState = getBossCycleState(b, now);
     }
 
     const ms = at-now;
+    const overdue = ms <= 0;
 
 if(isRecentlySpawned){
   card.classList.add("card-spawn");
