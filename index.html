@@ -3755,9 +3755,10 @@ function parseCutTime(value){
     hour,minute,0,0
   );
 
-  // 미래 시각을 전날 시각으로 임의 보정하지 않습니다.
-  if(result.getTime() > now.getTime()){
-    throw new Error("미래 시각은 컷으로 등록할 수 없습니다.");
+  // 컷 시각은 항상 과거로 해석합니다.
+  // 입력한 시:분이 현재보다 뒤라면 전날, 필요하면 그 이전 날짜로 보정합니다.
+  while(result.getTime() > now.getTime()){
+    result.setDate(result.getDate() - 1);
   }
   return result.toISOString();
 }
