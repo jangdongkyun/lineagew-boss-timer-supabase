@@ -1440,6 +1440,50 @@ input,select{border-radius:8px;padding:9px 10px}
   #bossList .boss-actions button,#bossSearchModalCard .boss-actions button{font-size:10px!important}
 }
 
+
+/* 웹 화면 보스명과 컷 입력칸 정렬 */
+@media (min-width:701px){
+  #bossList .boss-card .boss-main .boss-name,
+  #bossSearchModalCard .boss-card .boss-main .boss-name{
+    font-size:18px!important;
+    line-height:1.2!important;
+    text-align:center!important;
+    transform:translateX(8px)!important;
+  }
+  #bossList .boss-card .boss-actions,
+  #bossSearchModalCard .boss-card .boss-actions{
+    grid-template-columns:minmax(105px,1fr) minmax(115px,.8fr) minmax(220px,1.35fr)!important;
+    grid-template-rows:38px!important;
+    align-items:stretch!important;
+  }
+  #bossList .boss-card .boss-actions [data-quick],
+  #bossSearchModalCard .boss-card .boss-actions [data-quick]{
+    grid-column:1!important;
+    grid-row:1!important;
+    min-height:38px!important;
+    height:38px!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time{
+    grid-column:2 / 4!important;
+    grid-row:1!important;
+    display:grid!important;
+    grid-template-columns:minmax(115px,.8fr) minmax(220px,1.35fr)!important;
+    gap:5px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time input,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time input,
+  #bossList .boss-card .boss-actions .cut-time button,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time button{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+}
+
 </style>
 </head>
 <body>
