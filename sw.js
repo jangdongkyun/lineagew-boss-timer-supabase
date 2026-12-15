@@ -15,8 +15,8 @@ self.addEventListener("push",event=>{
     tag:String(payload.tag || "botam-server-push"),
     renotify:false,
     requireInteraction:false,
-    icon:"./assets/pwa-icon-512.png",
-    badge:"./assets/pwa-icon-512.png",
+    icon:"./assets/pwa-icon.svg",
+    badge:"./assets/pwa-icon.svg",
     data:{url:payload.url || "./"}
   };
   event.waitUntil(self.registration.showNotification(title,options));
