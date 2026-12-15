@@ -3760,18 +3760,20 @@ async function finalizeCutRegistration(boss){
 
 async function registerCut(boss,cutAt,options={}){
   const api=window.botamSupabaseAPI;
-  if(!api?.addCut) throw new Error("supabase 컷 등록 기능이 아직 준비되지 않았습니다.");
-  const inserted=await api.addCut({bossId:boss.id,cutAt});
-  if(!inserted?.id) throw new Error("supabase에서 저장된 컷 기록 번호를 확인하지 못했습니다.");
+  if(!api?.addCut) throw new Error("Supabase 컷 등록 기능이 아직 준비되지 않았습니다.");
+  const inserted=options.currentTime
+    ? await api.addCurrentCut({bossId:boss.id})
+    : await api.addCut({bossId:boss.id,cutAt});
+  if(!inserted?.id) throw new Error("Supabase에서 저장된 컷 기록 번호를 확인하지 못했습니다.");
 
-  // 컷 저장 성공 응답을 화면 상태에 바로 반영합니다. 저장 직후 전체 컷 목록을 다시 읽지 않습니다.
-  const savedAt = inserted.cut_input_at || new Date().toISOString();
+  // 저장 성공 응답을 즉시 화면에 반영해 추가 조회를 줄입니다.
+  const savedAt = inserted.cut_input_at || inserted.cut_at || new Date().toISOString();
   cuts = [
     ...cuts.filter(row=>String(row.boss_id)!==String(boss.id)),
     {
       id: inserted.id,
       boss_id: String(boss.id),
-      cut_at: inserted.cut_at || new Date(cutAt).toISOString(),
+      cut_at: inserted.cut_at || (cutAt ? new Date(cutAt).toISOString() : savedAt),
       cut_input_at: savedAt,
       updated_at: inserted.updated_at || savedAt
     }
@@ -3848,7 +3850,7 @@ async function quickCut(bossId){
   if(!boss) return;
 
   try{
-    await registerCut(boss,new Date().toISOString());
+    await registerCut(boss,null,{currentTime:true});
     refreshBossSearchModal(true);
     showCutSavedToast();
   }catch(e){
