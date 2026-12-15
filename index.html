@@ -3696,12 +3696,12 @@ $("bossSearchResults")?.addEventListener("click",event=>{
 $("bossSearchConfirmBtn")?.addEventListener("click",closeBossSearchModal);
 
 // 시간검색 팝업에서 등록한 컷은 확인/취소 선택 전까지 별도 보류 처리합니다.
-async function registerSearchModalCut(bossId,cutAt,input=null){
+async function registerSearchModalCut(bossId,cutAt,input=null,options={}){
   const boss=(bosses||[]).find(b=>String(b.id)===String(bossId));
   if(!boss) return alert("보스 정보를 찾을 수 없습니다.");
   try{
     // 검색 팝업에서도 한 번의 등록 동작으로 저장과 후속 정리를 완료합니다.
-    await registerCut(boss,cutAt);
+    await registerCut(boss,cutAt,options);
     if(input) input.value="";
     renderAll();
     refreshBossSearchModal(true);
@@ -3720,7 +3720,7 @@ $("bossSearchModalCard")?.addEventListener("click",event=>{
   const bossId=card.dataset.searchModalBossId;
 
   if(event.target.closest("[data-quick], [data-timer]")){
-    registerSearchModalCut(bossId,new Date().toISOString());
+    registerSearchModalCut(bossId,null,null,{currentTime:true});
     return;
   }
   if(event.target.closest("[data-row-cut]")){
