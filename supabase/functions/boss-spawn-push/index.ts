@@ -261,6 +261,144 @@ async function sendScheduledSpawn(body: Record<string, any>) {
     throw error;
   }
 }
+
+async function sendScheduledWeeklyLootPush(body: Record<string, any>) {
+  const suppliedSecret = reqHeaderSecret(body);
+  if (!cronSecret || suppliedSecret !== cronSecret) return json({ ok: false, error: "Unauthorized" }, 401);
+
+  const scheduleId = String(body.weekly_schedule_id || "");
+  const alertType = String(body.weekly_alert_type || "");
+  const scheduledAt = String(body.weekly_scheduled_at || "");
+  if (!scheduleId || !["3m", "spawn"].includes(alertType) || !scheduledAt) {
+    return json({ ok: false, error: "주간 룻권 예약 정보가 없습니다." }, 400);
+  }
+
+  const { data: claimed, error: claimError } = await db.rpc("botam_claim_weekly_loot_push", {
+    p_schedule_id: scheduleId,
+    p_alert_type: alertType,
+    p_scheduled_at: scheduledAt
+  });
+  if (claimError) throw claimError;
+  const job = Array.isArray(claimed) ? claimed[0] : claimed;
+  if (!job) return json({ ok: true, sent: 0, skipped: true, reason: "stale, early, or already claimed" });
+
+  let sent = 0;
+  let failed = 0;
+  let resultStatus = "skipped";
+  try {
+    const [{ data: slot, error: slotError }, { data: admins, error: adminsError }] = await Promise.all([
+      db.from("weekly_loot_schedule").select("id,day_of_week,boss_name,spawn_time")
+        .eq("id", scheduleId).maybeSingle(),
+      db.from("profiles").select("id").eq("role", "admin").eq("account_status", "active")
+    ]);
+    if (slotError) throw slotError;
+    if (adminsError) throw adminsError;
+
+    const spawnMs = Date.parse(job.spawn_at);
+    const scheduledMs = Date.parse(job.scheduled_at);
+    const expectedScheduledMs = alertType === "3m" ? spawnMs - 180000 : spawnMs;
+    if (!slot || !Number.isFinite(spawnMs) || !Number.isFinite(scheduledMs) ||
+        Math.abs(expectedScheduledMs - scheduledMs) > 1000) {
+      resultStatus = "skipped";
+      return json({ ok: true, sent: 0, skipped: true, reason: "stale weekly schedule" });
+    }
+
+    const adminIds = (admins || []).map((row: any) => String(row.id));
+    if (!adminIds.length) {
+      resultStatus = "skipped";
+      return json({ ok: true, sent: 0, skipped: true, reason: "no active admin" });
+    }
+
+    const [{ data: settings, error: settingsError }, { data: subscriptions, error: subsError }] = await Promise.all([
+      db.from("user_alert_settings")
+        .select("user_id,push_enabled,push_alert_spawn,push_boss_settings,push_quiet_hours_enabled,push_quiet_hours_start,push_quiet_hours_end,timezone")
+        .in("user_id", adminIds),
+      db.from("push_subscriptions").select("id,user_id,subscription")
+        .eq("enabled", true).in("user_id", adminIds)
+    ]);
+    if (settingsError) throw settingsError;
+    if (subsError) throw subsError;
+
+    const settingsByUser = new Map((settings || []).map((row: any) => [String(row.user_id), row]));
+    const isInQuietHours = (row: any, now = new Date()) => {
+      if (row.push_quiet_hours_enabled !== true) return false;
+      const timezone = String(row.timezone || "Asia/Seoul");
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).formatToParts(now);
+      const values: Record<string, string> = {};
+      for (const part of parts) values[part.type] = part.value;
+      const current = Number(values.hour || 0) * 60 + Number(values.minute || 0);
+      const toMinutes = (value: unknown, fallback: string) => {
+        const match = String(value || fallback).match(/^(\\d{1,2}):(\\d{2})/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : 22 * 60;
+      };
+      const start = toMinutes(row.push_quiet_hours_start, "22:00");
+      const end = toMinutes(row.push_quiet_hours_end, "08:00");
+      if (start === end) return true;
+      return start < end ? current >= start && current < end : current >= start || current < end;
+    };
+
+    const settingKey = "weekly_day:" + Number(slot.day_of_week) + ":" + scheduleId;
+    const targets = (subscriptions || []).filter((row: any) => {
+      const setting: any = settingsByUser.get(String(row.user_id));
+      if (!setting || setting.push_enabled !== true || setting.push_alert_spawn === false) return false;
+      const bossSettings = setting.push_boss_settings && typeof setting.push_boss_settings === "object"
+        ? setting.push_boss_settings : {};
+      const selected = bossSettings[settingKey] !== undefined
+        ? bossSettings[settingKey] !== false
+        : bossSettings["weekly:" + scheduleId] !== false;
+      if (!selected || isInQuietHours(setting)) return false;
+      return true;
+    });
+
+    if (!targets.length) {
+      resultStatus = "skipped";
+      return json({ ok: true, sent: 0, skipped: true, reason: "no enabled admin device" });
+    }
+
+    const appServer = await getAppServer();
+    const title = alertType === "3m" ? "주간 룻권 보스 3분 전!" : "주간 룻권 보스 출현!";
+    const message = alertType === "3m"
+      ? `주간 룻권 보스 ${slot.boss_name}, 3분 후 출현 예정입니다.`
+      : `주간 룻권 보스 ${slot.boss_name}, 출현 시간입니다.`;
+    const payload = JSON.stringify({
+      title, body: message, url: "./",
+      tag: `weekly-loot-${scheduleId}-${alertType}`
+    });
+    for (const row of targets) {
+      try {
+        await appServer.subscribe(row.subscription).pushTextMessage(payload, {
+          ttl: 300, urgency: "high",
+          topic: `loot-${scheduleId.replace(/-/g, "").slice(0, 20)}-${alertType}`
+        });
+        sent++;
+      } catch (error) {
+        failed++;
+        const message = String(error);
+        if (message.includes("404") || message.includes("410") || message.toLowerCase().includes("gone")) {
+          await db.from("push_subscriptions").delete().eq("id", row.id);
+        }
+        console.error("weekly loot push failed", row.id, error);
+      }
+    }
+    resultStatus = sent > 0 ? "sent" : "failed";
+    return json({ ok: sent > 0, sent, failed, boss: slot.boss_name, alert_type: alertType });
+  } catch (error) {
+    resultStatus = "failed";
+    throw error;
+  } finally {
+    await db.from("weekly_loot_push_jobs")
+      .update({ status: resultStatus, updated_at: new Date().toISOString() })
+      .eq("schedule_id", scheduleId).eq("alert_type", alertType).eq("scheduled_at", scheduledAt);
+    const { error: scheduleError } = await db.rpc("botam_schedule_weekly_loot_push", {
+      p_schedule_id: scheduleId,
+      p_alert_type: alertType
+    });
+    if (scheduleError) console.error("weekly loot push reschedule failed", scheduleError);
+  }
+}
+
 function reqHeaderSecret(body: Record<string, any>) {
   return String(body.__cron_secret || "");
 }
@@ -290,7 +428,9 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, error: "Unauthorized" }, 401);
     }
     // Cron payload is authenticated by the Vault-backed secret header, not by browser input.
-    return await sendScheduledSpawn({ ...body, __cron_secret: req.headers.get("x-cron-secret") });
+    const cronBody = { ...body, __cron_secret: req.headers.get("x-cron-secret") };
+    if (cronBody.weekly_schedule_id) return await sendScheduledWeeklyLootPush(cronBody);
+    return await sendScheduledSpawn(cronBody);
   } catch (error) {
     console.error("boss-spawn-push error", error);
     return json({ ok: false, error: String(error) }, 500);
