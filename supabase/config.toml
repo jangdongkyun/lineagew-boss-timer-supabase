@@ -1,4 +1,4 @@
-project_id = "botam-supabase-independent"
+project_id = "jswekbrsjkylrwhgvvre"
 
 [functions.boss-spawn-push]
 verify_jwt = false
