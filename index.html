@@ -4787,7 +4787,7 @@ function ensurePersonalAlertUI(){
       <hr>
       <div class="muted" style="margin:12px 0">앱 푸시는 기기별로 등록됩니다. 푸시 ON을 누르면 이 기기의 알림 권한을 요청합니다.</div>
       <label><input type="checkbox" id="personalPushEnabled"> Chrome 기기 알림 사용</label>
-      <p class="muted" style="margin:6px 0 10px">일반 사용자는 화면 실행 중 Chrome 알림을 받고, 관리자 계정은 푸시 ON과 브라우저 권한 허용 시 앱 종료 중에도 보스 출현 푸시를 받을 수 있습니다.</p>
+      <p class="muted" style="margin:6px 0 10px">일반 사용자는 이 기기의 Chrome 알림을 사용합니다. 관리자 푸시는 기기 등록 후 앱이 닫혀 있어도 보스 출현 시 전송되며, 아래에서 보스별 수신과 방해시간을 따로 설정합니다.</p>
       <div id="personalPushPermissionMessage" class="muted" style="font-size:12px;margin:7px 0 12px">보탐봇이 실행 중일 때 음성 알림 시각에 함께 표시됩니다.</div>
       <div id="personalPushAllOptions" style="display:none">
       <div id="personalPushOptions" style="margin-top:10px">
@@ -5696,7 +5696,7 @@ async function savePersonalAlertSettings(){
     let ids=[];try{ids=JSON.parse(el.dataset.personalWeeklySlot||"[]");}catch(_){}
     ids.forEach(id=>{bossSettings["weekly:"+id]=el.checked;});
   });
-  const pushBossSettings={...(myAlertSettings.push_boss_settings||{})};
+  const pushBossSettings={...(myAlertSettings.push_boss_settings||{}),...(personalPushWeeklyDraft||{})};
   document.querySelectorAll("#personalPushBossOptions [data-personal-push-boss]").forEach(el=>{
     pushBossSettings[el.dataset.personalPushBoss]=el.checked;
   });
