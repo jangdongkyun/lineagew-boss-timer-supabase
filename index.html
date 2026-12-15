@@ -1369,6 +1369,77 @@ input,select{border-radius:8px;padding:9px 10px}
     vertical-align:bottom;
   }
 }
+
+/* 보스 카드: 1행 이름/남은 시간/출현 예정, 2행 현재컷/시각 입력/등록 */
+#bossList .boss-card,
+#bossSearchModalCard .boss-card{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.9fr) minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  align-items:center!important;
+  gap:6px 8px!important;
+  padding:8px 9px!important;
+}
+#bossList .boss-main,#bossSearchModalCard .boss-main{
+  grid-column:1;grid-row:1;min-width:0;overflow:hidden;gap:2px!important;
+}
+#bossList .boss-name,#bossSearchModalCard .boss-name{
+  font-size:14px!important;line-height:1.15!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+}
+#bossList .boss-alias,#bossSearchModalCard .boss-alias{display:none!important}
+#bossList .boss-countdown,#bossSearchModalCard .boss-countdown{
+  grid-column:2;grid-row:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-width:0;gap:2px;text-align:center;
+}
+#bossList .boss-spawn-info,#bossSearchModalCard .boss-spawn-info{
+  grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-width:0;gap:2px;text-align:center;
+}
+#bossList .timer-caption,#bossSearchModalCard .timer-caption,
+#bossList .spawn-caption,#bossSearchModalCard .spawn-caption{
+  color:var(--muted);font-size:9px;line-height:1.1;white-space:nowrap;
+}
+#bossList .timer-label,#bossSearchModalCard .timer-label{
+  font-size:12px!important;line-height:1.15!important;font-weight:700;
+  text-align:center!important;white-space:nowrap!important;overflow:hidden;
+  text-overflow:ellipsis;max-width:100%;
+}
+#bossList .timer,#bossSearchModalCard .timer{
+  width:100%!important;min-width:0!important;box-sizing:border-box!important;
+  text-align:center!important;font-size:14px!important;line-height:1.1!important;
+  padding:3px 2px!important;
+}
+#bossList .boss-actions,#bossSearchModalCard .boss-actions{
+  grid-column:1/-1!important;grid-row:2;display:grid!important;
+  grid-template-columns:minmax(0,.82fr) minmax(0,1.55fr) minmax(0,.63fr)!important;
+  grid-template-rows:32px!important;gap:5px!important;min-width:0!important;
+  width:100%!important;align-items:stretch!important;
+}
+#bossList .boss-actions [data-quick],#bossSearchModalCard .boss-actions [data-quick]{
+  grid-column:1!important;grid-row:1!important;min-width:0!important;
+  height:32px!important;min-height:32px!important;padding:3px 4px!important;
+  font-size:11px!important;white-space:nowrap;
+}
+#bossList .boss-actions .cut-time,#bossSearchModalCard .boss-actions .cut-time{display:contents!important}
+#bossList .boss-actions .cut-time input,#bossSearchModalCard .boss-actions .cut-time input{
+  grid-column:2!important;grid-row:1!important;width:100%!important;min-width:0!important;
+  height:32px!important;min-height:32px!important;padding:3px 6px!important;font-size:11px!important;
+}
+#bossList .boss-actions .cut-time button,#bossSearchModalCard .boss-actions .cut-time button{
+  grid-column:3!important;grid-row:1!important;min-width:0!important;
+  height:32px!important;min-height:32px!important;padding:3px 4px!important;font-size:11px!important;
+}
+#bossList .boss-actions>.muted,#bossSearchModalCard .boss-actions>.muted{display:none!important}
+@media(max-width:380px){
+  #bossList .boss-card,#bossSearchModalCard .boss-card{gap:5px 4px!important;padding:6px!important}
+  #bossList .boss-name,#bossSearchModalCard .boss-name{font-size:12px!important}
+  #bossList .timer-label,#bossSearchModalCard .timer-label{font-size:10px!important}
+  #bossList .timer,#bossSearchModalCard .timer{font-size:12px!important}
+  #bossList .boss-actions,#bossSearchModalCard .boss-actions{grid-template-columns:minmax(0,.78fr) minmax(0,1.45fr) minmax(0,.58fr)!important;gap:3px!important}
+  #bossList .boss-actions button,#bossSearchModalCard .boss-actions button{font-size:10px!important}
+}
+
 </style>
 </head>
 <body>
@@ -3328,10 +3399,17 @@ function toLocalDateTimeInput(value){
 // 보스 카드의 출현 예정 시각은 월을 생략하고 일·시·분·초만 표시합니다.
 function formatBossExpectedDate(date){
   if(!date) return "-";
-  return new Date(date).toLocaleString("ko-KR",{
-    day:"2-digit",
-    hour:"2-digit",minute:"2-digit",second:"2-digit",
-    hour12:false
+  const target = new Date(date);
+  const now = new Date();
+  const dayStart = new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  const targetStart = new Date(target.getFullYear(),target.getMonth(),target.getDate()).getTime();
+  const dayOffset = Math.round((targetStart-dayStart)/86400000);
+  const dayLabel = dayOffset === 0 ? "오늘" :
+    dayOffset === 1 ? "내일" :
+    dayOffset === 2 ? "모레" :
+    target.toLocaleDateString("ko-KR",{weekday:"short"});
+  return dayLabel+" "+target.toLocaleTimeString("ko-KR",{
+    hour:"2-digit",minute:"2-digit",hour12:false
   });
 }
 
@@ -4127,23 +4205,21 @@ function renderBosses(){
 card.innerHTML = `
   <div class="boss-main">
     <div class="boss-name"></div>
-    <div class="boss-alias"></div>
     <div class="unregistered-count" data-missed></div>
   </div>
 
-  <div class="boss-time-info">
-    <div class="timer-label" data-label></div>
-    <div class="timer-row">
-      <span class="timer-caption">남은 시간</span>
-      <button class="timer normal" data-timer></button>
-    </div>
+  <div class="boss-countdown">
+    <span class="timer-caption">남은 시간</span>
+    <button class="timer normal" data-timer></button>
+  </div>
+
+  <div class="boss-spawn-info">
+    <span class="spawn-caption">출현 예정</span>
+    <span class="timer-label" data-label></span>
   </div>
 
   <div class="boss-actions">
-    <button class="good" data-quick>
-      현재시각
-    </button>
-
+    <button class="good" data-quick>현재컷</button>
     <div class="cut-time">
       <input
         data-cut-input="${b.id}"
@@ -4155,24 +4231,17 @@ card.innerHTML = `
         spellcheck="false"
         data-form-type="other"
         aria-label="컷 시간 또는 자연어 입력"
-        placeholder="저녁 7시 / 2135"
+        placeholder="시각 입력"
         maxlength="30"
       >
       <button class="primary" data-row-cut>등록</button>
-    </div>
-
-    <div class="muted">
-      위 시간 입력은 해당 보스의 컷 시간입니다.
     </div>
   </div>
 `;
     }
 
     card.querySelector(".boss-name").textContent = b.name;
-    card.querySelector(".boss-alias").textContent =
-      Array.isArray(b.aliases) && b.aliases.length
-        ? "별명: "+b.aliases.join(", ")
-        : "";
+    // 별명은 요청한 3열 보스 정보 행에서 제외합니다.
 
     list.appendChild(card);
   });
@@ -4217,7 +4286,7 @@ card.classList.remove("card-soon","card-imminent","card-spawn");
 
     if(at === null){
       timer.textContent = "미등록";
-      label.textContent = "출현시각: 미등록";
+      label.textContent = "미등록";
       return;
     }
 
@@ -4229,20 +4298,20 @@ if(overdue && elapsed <= 300000){
   card.classList.add("card-spawn");
   timer.classList.add("red");
       timer.textContent = "출현";
-      label.textContent = `출현시각: ${formatBossExpectedDate(at)}`;
+      label.textContent = formatBossExpectedDate(at);
 }else if(ms > 0 && ms <= 600000){
   card.classList.add("card-imminent");
   timer.classList.add("orange");
       timer.textContent = formatDuration(ms);
-      label.textContent = `출현시각: ${formatBossExpectedDate(at)}`;
+      label.textContent = formatBossExpectedDate(at);
 }else if(ms > 0 && ms <= 3600000){
   card.classList.add("card-soon");
   timer.classList.add("yellow");
       timer.textContent = formatDuration(ms);
-      label.textContent = `출현시각: ${formatBossExpectedDate(at)}`;
+      label.textContent = formatBossExpectedDate(at);
     }else{
       timer.textContent = overdue ? "다음 주기 계산 중" : formatDuration(ms);
-      label.textContent = "출현시각: "+formatBossExpectedDate(at);
+      label.textContent = formatBossExpectedDate(at);
     }
 
   });
