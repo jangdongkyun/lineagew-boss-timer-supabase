@@ -2050,14 +2050,14 @@ function base64UrlToUint8Array(value){
   }
   return bytes;
 }
-async function togglePushMaster(){
+async function togglePushMaster(requestedState=null){
   if(!user) return;
   if(!myAlertSettings){
     if(user.isPublic) loadPublicDeviceAlertSettings();
     else await loadMyAlertSettings();
   }
   const previous = myAlertSettings?.push_enabled === true;
-  const next = !previous;
+  const next = typeof requestedState === "boolean" ? requestedState : !previous;
   const btn = $("pushMasterBtn");
   if(next){
     if(!("Notification" in window)){
@@ -2116,6 +2116,8 @@ async function togglePushMaster(){
       : "Chrome 기기 알림이 꺼져 있습니다.";
   }catch(error){
     console.error("메인 푸시 설정 저장 실패:",error);
+    myAlertSettings={...myAlertSettings,push_enabled:previous};
+    applyPushMasterState();
     alert("푸시 설정 저장 실패: "+(error.message || error));
   }finally{
     if(btn) btn.disabled = false;
@@ -5516,31 +5518,16 @@ function updatePersonalPushVisibility(){
 document.addEventListener("change",async event=>{
   const target=event.target;
   if(target?.id!=="personalPushEnabled") return;
-  const status=$("personalPushPermissionMessage");
-  if(target.checked){
-    if(!("Notification" in window)){
-      target.checked=false;
-      if(status) status.textContent="이 브라우저는 기기 알림을 지원하지 않습니다.";
-      return;
-    }
-    try{
-      const permission=Notification.permission==="granted" ? "granted" : await Notification.requestPermission();
-      if(permission!=="granted"){
-        target.checked=false;
-        if(status) status.textContent="브라우저 알림 권한이 허용되지 않아 알림을 켤 수 없습니다.";
-        return;
-      }
-      if(status) status.textContent="이 기기에서 Chrome 알림을 사용할 수 있습니다.";
-    }catch(error){
-      target.checked=false;
-      if(status) status.textContent="알림 권한 요청에 실패했습니다. 브라우저 설정을 확인해 주세요.";
-      console.warn("Chrome 알림 권한 요청 실패:",error);
-      return;
-    }
-  }else if(status){
-    status.textContent="Chrome 기기 알림이 꺼져 있습니다.";
+  const requested=target.checked;
+  target.disabled=true;
+  try{
+    // 체크박스와 상단 푸시 ON 버튼은 같은 실제 등록/해제 절차를 사용합니다.
+    // 관리자라면 VAPID 구독 등록까지 완료된 뒤에만 ON 상태로 확정합니다.
+    await togglePushMaster(requested);
+  }finally{
+    target.disabled=false;
+    applyPushMasterState();
   }
-  updatePersonalPushVisibility();
 });
 document.addEventListener("change",event=>{
   if(event.target?.id==="personalWeeklyPushEnabled"){
