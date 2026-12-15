@@ -1484,6 +1484,43 @@ input,select{border-radius:8px;padding:9px 10px}
   }
 }
 
+
+/* 모바일: 보스 이름의 중심을 별명 줄의 중심과 정확히 일치 */
+@media(max-width:700px){
+  #bossList .boss-main,
+  #bossSearchModalCard .boss-main{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    justify-self:stretch!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    text-align:center!important;
+  }
+  #bossList .boss-name,
+  #bossSearchModalCard .boss-name{
+    display:block!important;
+    width:max-content!important;
+    max-width:100%!important;
+    align-self:center!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    text-align:center!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+  }
+  #bossList .boss-alias,
+  #bossSearchModalCard .boss-alias{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    align-self:stretch!important;
+    text-align:center!important;
+  }
+}
+
 </style>
 </head>
 <body>
