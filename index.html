@@ -4956,8 +4956,12 @@ async function openPersonalAlertSettings(){
   ensurePersonalAlertUI();
   mountAdminPersonalSettings();
 
-  if(!user){
-    alert("로그인 후 개인 알림 설정을 열 수 있습니다.");
+  // 일반 방문자는 계정 로그인 없이 이 기기의 localStorage에 개인 알림을 저장합니다.
+  // 관리자만 Supabase 계정 설정 및 앱 종료 푸시 구독을 사용합니다.
+  if(user?.isPublic){
+    loadPublicDeviceAlertSettings();
+  }else if(!user){
+    alert("개인 알림 설정을 불러올 수 없습니다.");
     return;
   }
 
@@ -4991,7 +4995,9 @@ async function openPersonalAlertSettings(){
     console.warn("개인 알림 설정의 뒤로가기 기록 추가 실패:", error);
   }
 
-  if(!myAlertSettings){
+  if(user?.isPublic){
+    loadPublicDeviceAlertSettings();
+  }else if(!myAlertSettings){
     try{
       await loadMyAlertSettings();
     }catch(error){
@@ -5690,6 +5696,15 @@ if(adminSettingsBtn){
 if(adminLogoutBtn) adminLogoutBtn.style.display=isAdmin() ? "inline-block" : "none";
 const personalMenu=document.querySelector(".personal-menu-grid");
 if(personalMenu) personalMenu.style.display=isAdmin() ? "none" : "";
+const legacyNickButton=$("nickToggle");
+const legacyLogoutButton=$("logoutBtn");
+if(user?.isPublic){
+  if(legacyNickButton) legacyNickButton.style.display="none";
+  if(legacyLogoutButton) legacyLogoutButton.style.display="none";
+}else{
+  if(legacyNickButton) legacyNickButton.style.display="";
+  if(legacyLogoutButton) legacyLogoutButton.style.display="";
+}
 mountAdminPersonalSettings();
 
 if(adminPanel){
