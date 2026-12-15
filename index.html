@@ -3276,28 +3276,18 @@ function latestCut(bossId){
     .sort((a,b) => inputTime(b) - inputTime(a))[0] || null;
 }
 
-/* 리셋 이후의 컷 또는 리셋 이후에 설정된 최초 출현 시각만 타이머 기준으로 사용 */
+/* 컷 입력이 확인된 보스만 타이머 기준을 갖습니다.
+   주기 설정이나 최초 출현 시각만으로는 타이머를 시작하지 않습니다. */
 function getBossTimerBase(boss){
   const last = latestCut(boss.id);
-  if(last){
-    let cutAt = new Date(last.cut_at || last.cut_input_at || last.updated_at).getTime();
-    if(Number.isFinite(cutAt)){
-      // 컷 시각은 과거 기록이어야 합니다. 날짜 없는 시각 입력이 미래로 저장된 경우 전날로 보정합니다.
-      if(cutAt > Date.now()) cutAt -= 24 * 60 * 60 * 1000;
-      return cutAt;
-    }
-  }
+  if(!last) return NaN;
 
-  const resetAt = boss?.timer_reset_at
-    ? new Date(boss.timer_reset_at).getTime()
-    : 0;
-  const initialAt = boss?.initial_spawn_at
-    ? new Date(boss.initial_spawn_at).getTime()
-    : NaN;
+  let cutAt = new Date(last.cut_at || last.cut_input_at || last.updated_at).getTime();
+  if(!Number.isFinite(cutAt)) return NaN;
 
-  // 전체 리셋 이전에 저장된 최초 출현 시각은 다시 타이머 기준으로 사용하지 않습니다.
-  if(Number.isFinite(initialAt) && initialAt > resetAt) return initialAt;
-  return NaN;
+  // 컷 시각은 과거 기록이어야 합니다. 날짜 없는 시각 입력이 미래로 저장된 경우 전날로 보정합니다.
+  if(cutAt > Date.now()) cutAt -= 24 * 60 * 60 * 1000;
+  return cutAt;
 }
 
 /* 미등록 회차와 다음 출현 시각을 같은 기준으로 계산합니다. */
