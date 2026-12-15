@@ -3636,14 +3636,20 @@ function getBossCycleState(boss, now = Date.now()){
   const interval = configuredHours * 3600000;
 
   if(!Number.isFinite(base) || !Number.isFinite(interval) || interval <= 0){
-    return { nextAt: null, missedCount: 0 };
+    return { nextAt: null, missedCount: 0, spawnedAt: null };
   }
 
   const elapsed = now - base;
 
+  // 출현 시각을 별도로 보존합니다. nextAt은 다음 미래 출현 시각이므로
+  // 이를 기준으로 출현 여부를 판단하면 5분 강조 조건이 성립하지 않습니다.
+  const spawnedAt = elapsed >= interval
+    ? base + Math.floor(elapsed / interval) * interval
+    : null;
+
   // 첫 주기 안이거나 출현 시각에 정확히 도달한 경우에는 해당 회차를 유지합니다.
   if(elapsed <= interval){
-    return { nextAt: base + interval, missedCount: 0 };
+    return { nextAt: base + interval, missedCount: 0, spawnedAt };
   }
 
   // 주기를 초과한 회차는 미등록으로 누적하고, 현재 시각 이후의 다음 주기를 표시합니다.
@@ -3651,7 +3657,7 @@ function getBossCycleState(boss, now = Date.now()){
   const nextAt = base + elapsedCycles * interval;
   const missedCount = Math.max(0, elapsedCycles - 1);
 
-  return { nextAt, missedCount };
+  return { nextAt, missedCount, spawnedAt };
 }
 
 /* 컷/보스 설정이 바뀔 때만 출현 시각을 다시 계산합니다. */
@@ -3665,18 +3671,24 @@ function missedCount(boss){
 }
 function getSortedBosses(){
   const now = Date.now();
+  const states = new Map((bosses || []).map(boss => [
+    String(boss.id),
+    getBossCycleState(boss, now)
+  ]));
   return [...(bosses || [])].sort((a,b)=>{
-    const aAt = nextAt(a), bAt = nextAt(b);
-    const aTime = aAt == null ? Infinity : Number(aAt);
-    const bTime = bAt == null ? Infinity : Number(bAt);
-    const aSpawned = Number.isFinite(aTime) && aTime <= now && now - aTime <= 300000;
-    const bSpawned = Number.isFinite(bTime) && bTime <= now && now - bTime <= 300000;
+    const aState = states.get(String(a.id));
+    const bState = states.get(String(b.id));
+    const aSpawnAt = Number(aState?.spawnedAt);
+    const bSpawnAt = Number(bState?.spawnedAt);
+    const aSpawned = Number.isFinite(aSpawnAt) && now - aSpawnAt >= 0 && now - aSpawnAt < 300000;
+    const bSpawned = Number.isFinite(bSpawnAt) && now - bSpawnAt >= 0 && now - bSpawnAt < 300000;
 
-    // 출현 후 5분 이내 보스는 목록 맨 위에 고정하고,
-    // 여러 보스가 출현했다면 가장 최근 출현한 보스를 먼저 표시합니다.
+    // 출현 후 5분 이내 보스는 맨 위에, 여러 보스는 최근 출현 순으로 표시합니다.
     if(aSpawned !== bSpawned) return aSpawned ? -1 : 1;
-    if(aSpawned && bSpawned) return bTime - aTime;
-    return aTime - bTime;
+    if(aSpawned && bSpawned) return bSpawnAt - aSpawnAt;
+    const aTime = nextAt(a), bTime = nextAt(b);
+    return (aTime == null ? Infinity : Number(aTime)) -
+           (bTime == null ? Infinity : Number(bTime));
   });
 }
 
