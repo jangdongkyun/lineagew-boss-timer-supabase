@@ -4446,24 +4446,34 @@ if(missedBadge){
     missedBadge.style.display = "none";
   }
 }
-card.classList.remove("card-soon","card-imminent","card-spawn");
+const spawnState = getBossCycleState(b, now);
+    const spawnedAt = Number(spawnState?.spawnedAt);
+    const isRecentlySpawned = Number.isFinite(spawnedAt) &&
+      now >= spawnedAt && now - spawnedAt < 300000;
+
+    card.classList.remove("card-soon","card-imminent","card-spawn");
     timer.className = "timer normal";
 
+    if(isRecentlySpawned){
+      card.classList.add("card-spawn");
+      timer.classList.add("red");
+    }
+
     if(at === null){
-      timer.textContent = "미등록";
-      label.textContent = "미등록";
+      timer.textContent = isRecentlySpawned ? "출현" : "미등록";
+      label.textContent = isRecentlySpawned
+        ? formatBossExpectedDate(spawnedAt)
+        : "미등록";
       return;
     }
 
     const ms = at-now;
-    const overdue = ms <= 0;
-    const elapsed = Math.abs(ms);
 
-if(overdue && elapsed <= 300000){
+if(isRecentlySpawned){
   card.classList.add("card-spawn");
   timer.classList.add("red");
       timer.textContent = "출현";
-      label.textContent = formatBossExpectedDate(at);
+      label.textContent = formatBossExpectedDate(spawnedAt);
 }else if(ms > 0 && ms <= 600000){
   card.classList.add("card-imminent");
   timer.classList.add("orange");
