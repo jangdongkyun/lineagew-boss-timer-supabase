@@ -7,9 +7,19 @@
   "start_url": "/lineagew-boss-timer-supabase/",
   "scope": "/lineagew-boss-timer-supabase/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#0b0e14",
   "theme_color": "#0b0e14",
-  "icons": [{"src": "/lineagew-boss-timer-supabase/assets/pwa-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+  "icons": [
+    {
+      "src": "/lineagew-boss-timer-supabase/assets/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
