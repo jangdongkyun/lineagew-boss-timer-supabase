@@ -141,6 +141,12 @@ async function sendScheduledSpawn(body: Record<string, any>) {
   const job = Array.isArray(claimed) ? claimed[0] : claimed;
   if (!job) return json({ ok: true, sent: 0, skipped: true, reason: "stale, early, or already claimed" });
 
+  // Keep the queue row only until the one-shot dispatch is claimed.
+  // Delivery outcomes and failures are intentionally not persisted.
+  const { error: queueDeleteError } = await db.from("boss_spawn_push_jobs")
+    .delete().eq("boss_id", bossId).eq("cut_input_at", cutInputAt);
+  if (queueDeleteError) throw queueDeleteError;
+
   try {
     const [{ data: cut, error: cutError }, { data: boss, error: bossError }] = await Promise.all([
       db.from("botam_live_cuts").select("boss_id,cut_at,cut_input_at").eq("boss_id", bossId).maybeSingle(),
