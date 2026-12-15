@@ -341,16 +341,16 @@ async function sendScheduledBossThreeMinutePush(body: Record<string, any>) {
     const appServer = await getAppServer();
     const payload = JSON.stringify({
       title: "LINEAGE W 필드보스 3분 전!",
-      body: \`\${boss.name} 3분 후 출현 예정입니다.\`,
+      body: `${boss.name} 3분 후 출현 예정입니다.`,
       url: "./",
-      tag: \`boss-spawn-3m-\${bossId}\`
+      tag: `boss-spawn-3m-${bossId}`
     });
     let sent = 0;
     let failed = 0;
     for (const row of targets) {
       try {
         await appServer.subscribe(row.subscription).pushTextMessage(payload, {
-          ttl: 300, urgency: "high", topic: \`spawn3m-\${bossId.replace(/-/g, "").slice(0, 20)}\`
+          ttl: 300, urgency: "high", topic: `spawn3m-${bossId.replace(/-/g, "").slice(0, 20)}`
         });
         sent++;
       } catch (error) {
