@@ -262,6 +262,119 @@ async function sendScheduledSpawn(body: Record<string, any>) {
   }
 }
 
+
+async function sendScheduledBossThreeMinutePush(body: Record<string, any>) {
+  const suppliedSecret = reqHeaderSecret(body);
+  if (!cronSecret || suppliedSecret !== cronSecret) return json({ ok: false, error: "Unauthorized" }, 401);
+  const bossId = String(body.boss_id || "");
+  const cutInputAt = String(body.cut_input_at || "");
+  if (!bossId || !cutInputAt) return json({ ok: false, error: "필드보스 3분 전 예약 정보가 없습니다." }, 400);
+  const { data: claimed, error: claimError } = await db.rpc("botam_claim_boss_spawn_push_3m", {
+    p_boss_id: bossId, p_cut_input_at: cutInputAt
+  });
+  if (claimError) throw claimError;
+  const job = Array.isArray(claimed) ? claimed[0] : claimed;
+  if (!job) return json({ ok: true, sent: 0, skipped: true, reason: "stale, early, or already claimed" });
+
+  let resultStatus = "skipped";
+  try {
+    const [{ data: cut, error: cutError }, { data: boss, error: bossError }, { data: admins, error: adminsError }] = await Promise.all([
+      db.from("botam_live_cuts").select("boss_id,cut_at,cut_input_at").eq("boss_id", bossId).maybeSingle(),
+      db.from("bosses").select("id,name,respawn_hours,is_active,timer_reset_at").eq("id", bossId).maybeSingle(),
+      db.from("profiles").select("id").eq("role", "admin").eq("account_status", "active")
+    ]);
+    if (cutError) throw cutError;
+    if (bossError) throw bossError;
+    if (adminsError) throw adminsError;
+
+    const sameGeneration = cut && boss && boss.is_active === true &&
+      String(cut.cut_input_at) === String(job.cut_input_at) &&
+      String(cut.cut_at) === String(job.cut_at) &&
+      (!boss.timer_reset_at || Date.parse(cut.cut_at) > Date.parse(boss.timer_reset_at));
+    const cutMs = cut ? Date.parse(cut.cut_at) : NaN;
+    const intervalMs = boss ? Number(boss.respawn_hours) * 3600000 : NaN;
+    const spawnMs = Date.parse(job.spawn_at);
+    const expectedSpawn = cutMs + intervalMs;
+    const expectedAlert = spawnMs - 180000;
+    const delayMs = Date.now() - expectedAlert;
+    if (!sameGeneration || !Number.isFinite(expectedSpawn) ||
+        Math.abs(expectedSpawn - spawnMs) > 1000 ||
+        expectedAlert > Date.now() + 5000 || delayMs > 120000) {
+      resultStatus = "skipped";
+      return json({ ok: true, sent: 0, skipped: true, reason: "stale schedule" });
+    }
+
+    const adminIds = (admins || []).map((row: any) => String(row.id));
+    if (!adminIds.length) return json({ ok: true, sent: 0, skipped: true, reason: "no active admin" });
+    const [{ data: settings, error: settingsError }, { data: subscriptions, error: subsError }] = await Promise.all([
+      db.from("user_alert_settings").select("user_id,push_enabled,push_alert_spawn,push_boss_settings,push_quiet_hours_enabled,push_quiet_hours_start,push_quiet_hours_end,timezone").in("user_id", adminIds),
+      db.from("push_subscriptions").select("id,user_id,subscription").eq("enabled", true).in("user_id", adminIds)
+    ]);
+    if (settingsError) throw settingsError;
+    if (subsError) throw subsError;
+    const settingsByUser = new Map((settings || []).map((row: any) => [String(row.user_id), row]));
+    const isInQuietHours = (row: any, now = new Date()) => {
+      if (row.push_quiet_hours_enabled !== true) return false;
+      const timezone = String(row.timezone || "Asia/Seoul");
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+      const values: Record<string, string> = {};
+      for (const part of parts) values[part.type] = part.value;
+      const current = Number(values.hour || 0) * 60 + Number(values.minute || 0);
+      const toMinutes = (value: unknown, fallback: string) => {
+        const match = String(value || fallback).match(/^(\d{1,2}):(\d{2})/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : 22 * 60;
+      };
+      const start = toMinutes(row.push_quiet_hours_start, "22:00");
+      const end = toMinutes(row.push_quiet_hours_end, "08:00");
+      if (start === end) return true;
+      return start < end ? current >= start && current < end : current >= start || current < end;
+    };
+    const targets = (subscriptions || []).filter((row: any) => {
+      const setting: any = settingsByUser.get(String(row.user_id));
+      if (!setting || setting.push_enabled !== true || setting.push_alert_spawn === false) return false;
+      const bossSettings = setting.push_boss_settings && typeof setting.push_boss_settings === "object" ? setting.push_boss_settings : {};
+      if (bossSettings[bossId] === false || isInQuietHours(setting)) return false;
+      return true;
+    });
+    if (!targets.length) return json({ ok: true, sent: 0, skipped: true, reason: "no enabled admin device" });
+
+    const appServer = await getAppServer();
+    const payload = JSON.stringify({
+      title: "LINEAGE W 필드보스 3분 전!",
+      body: \`\${boss.name} 3분 후 출현 예정입니다.\`,
+      url: "./",
+      tag: \`boss-spawn-3m-\${bossId}\`
+    });
+    let sent = 0;
+    let failed = 0;
+    for (const row of targets) {
+      try {
+        await appServer.subscribe(row.subscription).pushTextMessage(payload, {
+          ttl: 300, urgency: "high", topic: \`spawn3m-\${bossId.replace(/-/g, "").slice(0, 20)}\`
+        });
+        sent++;
+      } catch (error) {
+        failed++;
+        const message = String(error);
+        if (message.includes("404") || message.includes("410") || message.toLowerCase().includes("gone")) {
+          await db.from("push_subscriptions").delete().eq("id", row.id);
+        }
+        console.error("scheduled 3m field boss push failed", row.id, error);
+      }
+    }
+    resultStatus = sent > 0 ? "sent" : "failed";
+    return json({ ok: sent > 0, sent, failed, boss: boss.name, alert_type: "3m" });
+  } catch (error) {
+    resultStatus = "failed";
+    throw error;
+  } finally {
+    await db.from("boss_spawn_push_3m_jobs")
+      .update({ status: resultStatus, sent_at: resultStatus === "sent" ? new Date().toISOString() : null,
+        last_error: resultStatus === "failed" ? "Push delivery failed" : null, updated_at: new Date().toISOString() })
+      .eq("boss_id", bossId).eq("cut_input_at", cutInputAt);
+  }
+}
+
 async function sendScheduledWeeklyLootPush(body: Record<string, any>) {
   const suppliedSecret = reqHeaderSecret(body);
   if (!cronSecret || suppliedSecret !== cronSecret) return json({ ok: false, error: "Unauthorized" }, 401);
@@ -430,6 +543,7 @@ Deno.serve(async (req: Request) => {
     // Cron payload is authenticated by the Vault-backed secret header, not by browser input.
     const cronBody = { ...body, __cron_secret: req.headers.get("x-cron-secret") };
     if (cronBody.weekly_schedule_id) return await sendScheduledWeeklyLootPush(cronBody);
+    if (cronBody.alert_type === "3m") return await sendScheduledBossThreeMinutePush(cronBody);
     return await sendScheduledSpawn(cronBody);
   } catch (error) {
     console.error("boss-spawn-push error", error);
