@@ -3380,8 +3380,9 @@ function getBossTimerBase(boss){
   let cutAt = new Date(last.cut_at || last.cut_input_at || last.updated_at).getTime();
   if(!Number.isFinite(cutAt)) return NaN;
 
-  // 컷 시각은 과거 기록이어야 합니다. 날짜 없는 시각 입력이 미래로 저장된 경우 전날로 보정합니다.
-  if(cutAt > Date.now()) cutAt -= 24 * 60 * 60 * 1000;
+  // Supabase 서버 시각과 브라우저 시각 사이의 작은 차이를 미래 날짜로 오인하지 않습니다.
+  // 1분을 초과해 미래인 값만 잘못된 날짜 입력으로 보고 전날로 보정합니다.
+  if(cutAt > Date.now() + 60 * 1000) cutAt -= 24 * 60 * 60 * 1000;
   return cutAt;
 }
 
