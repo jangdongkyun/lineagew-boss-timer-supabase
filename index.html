@@ -4473,16 +4473,13 @@ if(overdue && elapsed <= 300000){
   checkFixedBossVoice(now);
 
     const bossList = $("bossList");
-  const activeCard = document.activeElement?.closest("[data-boss-card]");
 
-  if(!activeCard){
-    sorted.forEach(b=>{
-      const card = bossList.querySelector(`[data-boss-card="${b.id}"]`);
-      if(card && bossList.lastElementChild !== card){
-        bossList.appendChild(card);
-      }
-    });
-  }
+  // 입력창에 포커스가 있어도 카드 재정렬을 멈추지 않습니다.
+  // DOM 노드를 이동하지 않고 CSS grid order만 갱신해 입력 중인 값과 포커스를 보존합니다.
+  sorted.forEach((b,index)=>{
+    const card = bossList.querySelector(`[data-boss-card="${b.id}"]`);
+    if(card) card.style.order = String(index);
+  });
   applyBossCardPagination(sorted);
   refreshBossSearchModal();
   $("clock").textContent = new Date().toLocaleTimeString("ko-KR",{
