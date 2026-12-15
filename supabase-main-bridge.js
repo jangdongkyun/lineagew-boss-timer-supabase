@@ -1,6 +1,6 @@
 import {
  getSupabaseSession,onSupabaseAuthStateChange,supabaseSignIn,supabaseSignOut,supabaseChangePassword,getProfile,
- getMainScreenData,getBosses,getCuts,addCut,updateCutTime,getFixedBossSchedule,getWeeklyLootSchedule,getAlertSettings,
+ getMainScreenData,getBosses,getCuts,addCut,addCurrentCut,updateCutTime,getFixedBossSchedule,getWeeklyLootSchedule,getAlertSettings,
  adminSetBossRespawnMultiplier,adminSetSelectedBossMultipliers,adminSaveBossBaseTimes,adminResetAllBossTimes,adminSaveBoss,
  adminSetBossActive,adminSaveWeeklyLootSchedule,adminSaveFixedBossSchedule,saveMyProfile,saveMyAlertSettings,
  watchCuts,watchProfile,watchBosses,watchFixedBossSchedule,watchWeeklyLootSchedule,watchAlertSettings,
@@ -15,5 +15,5 @@ function watchAuth(callback){
  void getSupabaseSession().then(publish).catch(e=>{console.error("Supabase 세션 확인 실패:",e);if(active)callback({user:null,profile:null});});
  return ()=>{active=false;subscription.unsubscribe();};
 }
-const api={signIn,signOut:supabaseSignOut,watchAuth,changePassword:supabaseChangePassword,getProfile,getMainScreenData,getBosses,getCuts,addCut,updateCutTime,getFixedBossSchedule,getWeeklyLootSchedule,getAlertSettings,adminSetBossRespawnMultiplier,adminSetSelectedBossMultipliers,adminSaveBossBaseTimes,adminResetAllBossTimes,adminSaveBoss,adminSetBossActive,adminSaveWeeklyLootSchedule,adminSaveFixedBossSchedule,saveMyProfile,saveMyAlertSettings,watchCuts,watchProfile,watchBosses,watchFixedBossSchedule,watchWeeklyLootSchedule,watchAlertSettings,getVapidPublicKey,getAdminPushDeviceStatus,registerAdminPushDevice,disableAdminPushDevice,testAdminPushDevice};
+const api={signIn,signOut:supabaseSignOut,watchAuth,changePassword:supabaseChangePassword,getProfile,getMainScreenData,getBosses,getCuts,addCut,addCurrentCut,updateCutTime,getFixedBossSchedule,getWeeklyLootSchedule,getAlertSettings,adminSetBossRespawnMultiplier,adminSetSelectedBossMultipliers,adminSaveBossBaseTimes,adminResetAllBossTimes,adminSaveBoss,adminSetBossActive,adminSaveWeeklyLootSchedule,adminSaveFixedBossSchedule,saveMyProfile,saveMyAlertSettings,watchCuts,watchProfile,watchBosses,watchFixedBossSchedule,watchWeeklyLootSchedule,watchAlertSettings,getVapidPublicKey,getAdminPushDeviceStatus,registerAdminPushDevice,disableAdminPushDevice,testAdminPushDevice};
 window.botamSupabaseAPI=api;window.dispatchEvent(new CustomEvent("botam-supabase-api-ready",{detail:api}));
