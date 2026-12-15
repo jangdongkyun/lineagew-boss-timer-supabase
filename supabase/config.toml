@@ -1,0 +1,7 @@
+project_id = "botam-supabase-independent"
+
+[functions.boss-spawn-push]
+verify_jwt = false
+
+[functions.botam-admin-api]
+verify_jwt = false
