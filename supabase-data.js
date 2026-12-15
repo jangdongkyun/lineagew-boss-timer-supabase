@@ -55,8 +55,13 @@ async function pushCall(action, payload = {}, authenticated = false) {
 function validCutTimestamp(value) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) throw new Error("컷 시각이 올바르지 않습니다.");
-  // 모바일 기기 시계와 서버 시계의 작은 차이(최대 2분)는 허용합니다.
-  if (date.getTime() > Date.now() + 2 * 60 * 1000) throw new Error("미래 시각은 컷으로 등록할 수 없습니다.");
+
+  // 컷 입력은 항상 과거 시각으로 해석합니다.
+  // 입력 시각이 현재보다 미래라면 같은 시각을 유지한 채 하루씩 과거로 이동합니다.
+  const now = Date.now();
+  while (date.getTime() > now) {
+    date.setDate(date.getDate() - 1);
+  }
   return date.toISOString();
 }
 function sortBosses(rows) {
