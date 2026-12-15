@@ -5685,6 +5685,54 @@ body {
   margin-top:4px!important;
   border-radius:6px!important;
 }
+
+/* 웹 보스카드 컷 입력 행을 상단 3개 정보 칸과 정확히 맞춤 */
+@media(min-width:701px){
+  #bossList .boss-card .boss-actions,
+  #bossSearchModalCard .boss-card .boss-actions{
+    display:grid!important;
+    grid-template-columns:minmax(105px,1fr) minmax(115px,.8fr) minmax(220px,1.35fr)!important;
+    grid-template-rows:38px!important;
+    gap:7px!important;
+    width:100%!important;
+    min-width:0!important;
+    align-items:stretch!important;
+  }
+  #bossList .boss-card .boss-actions [data-quick],
+  #bossSearchModalCard .boss-card .boss-actions [data-quick]{
+    grid-column:1!important;
+    grid-row:1!important;
+    width:100%!important;
+    min-width:0!important;
+    height:38px!important;
+    min-height:38px!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time{
+    display:contents!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time input,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time input{
+    grid-column:2!important;
+    grid-row:1!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:38px!important;
+    min-height:38px!important;
+    box-sizing:border-box!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time button,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time button{
+    grid-column:3!important;
+    grid-row:1!important;
+    width:100%!important;
+    min-width:0!important;
+    height:38px!important;
+    min-height:38px!important;
+  }
+}
+
 </style>
   ${bosses.length ? "" : '<p class="muted">등록된 필드보스가 없거나 목록을 불러오지 못했습니다.</p>'}
   <div class="personal-boss-grid">
