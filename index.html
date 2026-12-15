@@ -3438,10 +3438,18 @@ function missedCount(boss){
   return state ? state.missedCount : getBossCycleState(boss).missedCount;
 }
 function getSortedBosses(){
+  const now = Date.now();
   return [...(bosses || [])].sort((a,b)=>{
     const aAt = nextAt(a), bAt = nextAt(b);
     const aTime = aAt == null ? Infinity : Number(aAt);
     const bTime = bAt == null ? Infinity : Number(bAt);
+    const aSpawned = Number.isFinite(aTime) && aTime <= now && now - aTime <= 300000;
+    const bSpawned = Number.isFinite(bTime) && bTime <= now && now - bTime <= 300000;
+
+    // 출현 후 5분 이내 보스는 목록 맨 위에 고정하고,
+    // 여러 보스가 출현했다면 가장 최근 출현한 보스를 먼저 표시합니다.
+    if(aSpawned !== bSpawned) return aSpawned ? -1 : 1;
+    if(aSpawned && bSpawned) return bTime - aTime;
     return aTime - bTime;
   });
 }
