@@ -3786,7 +3786,11 @@ async function registerCut(boss,cutAt,options={}){
       updated_at: inserted.updated_at || savedAt
     }
   ];
+  // 컷 입력 직후 이전 출현 예정 시각 캐시를 폐기하고,
+  // 새 컷 시각 + 재출현 주기로 다음 출현 시각을 즉시 다시 계산합니다.
+  rebuildBossScheduleCache();
   renderAll();
+  scheduleForegroundBossAlerts();
   return inserted.id;
 }
 
