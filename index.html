@@ -4205,6 +4205,7 @@ function renderBosses(){
 card.innerHTML = `
   <div class="boss-main">
     <div class="boss-name"></div>
+    <div class="boss-alias"></div>
     <div class="unregistered-count" data-missed></div>
   </div>
 
@@ -4241,7 +4242,12 @@ card.innerHTML = `
     }
 
     card.querySelector(".boss-name").textContent = b.name;
-    // 별명은 요청한 3열 보스 정보 행에서 제외합니다.
+    const aliasEl = card.querySelector(".boss-alias");
+    if(aliasEl){
+      const aliases = Array.isArray(b.aliases) ? b.aliases.filter(Boolean) : [];
+      aliasEl.textContent = aliases.join(" · ");
+      aliasEl.style.display = aliases.length ? "block" : "none";
+    }
 
     list.appendChild(card);
   });
@@ -5465,6 +5471,37 @@ body {
   }
 }
 
+
+/* 보스 이름과 별명: 첫 번째 칸 안에서 중앙 정렬 */
+#bossList .boss-main,
+#bossSearchModalCard .boss-main{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  min-width:0!important;
+  gap:2px!important;
+}
+#bossList .boss-name,
+#bossSearchModalCard .boss-name{
+  width:100%!important;
+  text-align:center!important;
+}
+#bossList .boss-alias,
+#bossSearchModalCard .boss-alias{
+  display:block;
+  width:100%!important;
+  margin:0!important;
+  color:var(--muted)!important;
+  font-size:9px!important;
+  line-height:1.15!important;
+  font-weight:500!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
 </style>
   ${bosses.length ? "" : '<p class="muted">등록된 필드보스가 없거나 목록을 불러오지 못했습니다.</p>'}
   <div class="personal-boss-grid">
