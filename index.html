@@ -5088,6 +5088,9 @@ async function openPersonalAlertSettings(){
   }
   $("personalVoiceEnabled").checked = !!s.voice_enabled;
   $("personalPushEnabled").checked = s.push_enabled === true;
+  $("personalPushQuiet").checked = s.push_quiet_hours_enabled === true;
+  $("personalPushQuietStart").value = (s.push_quiet_hours_start || "22:00").slice(0,5);
+  $("personalPushQuietEnd").value = (s.push_quiet_hours_end || "08:00").slice(0,5);
   $("personalPushPermissionMessage").textContent =
     !("Notification" in window) ? "이 브라우저는 기기 알림을 지원하지 않습니다." :
     Notification.permission === "granted" ? "이 기기에서 Chrome 알림을 사용할 수 있습니다." :
@@ -5419,6 +5422,9 @@ body {
     return row ? (Number(row.day_of_week)+6)%7 : 0;
   });
 
+  // 관리자 앱 종료 푸시는 음성 알림과 분리된 보스별 설정을 사용합니다.
+  renderPersonalPushSelections(s.push_boss_settings || {});
+
   // 주간 룻권 보스는 카테고리 전체 사용 스위치 없이 보스 카드별로 선택합니다.
   $("personalWeeklyVoiceEnabled").checked = true;
   $("personalWeeklyVoiceEnabled").closest("label")?.style.setProperty("display","none");
@@ -5475,6 +5481,29 @@ function renderPersonalPushWeeklyOptions(){
   }).join("");
 }
 
+function renderPersonalPushSelections(saved={}){
+  const settings=saved&&typeof saved==="object"?saved:{};
+  personalPushWeeklyDraft={...settings};
+  const field=$("personalPushBossOptions");
+  if(field){
+    field.innerHTML=(bosses||[]).map(b=>'<label class="personal-boss-card"><span>'+escapeHtml(b.name||b.boss_name||"이름 없음")+'</span><input type="checkbox" data-personal-push-boss="'+escapeHtml(b.id)+'" '+(settings[b.id]!==false?"checked":"")+'></label>').join("")||'<div class="muted">등록된 필드보스가 없습니다.</div>';
+  }
+  const fixed=$("personalFixedPushBossOptions");
+  if(fixed){
+    const items=getFixedBossAlertItems();
+    fixed.innerHTML=items.length?items.map(item=>{
+      const checked=item.keys.every(entry=>(settings[entry.key]!==undefined?settings[entry.key]:settings[entry.legacyKey])!==false);
+      return '<div class="personal-fixed-push-item"><label class="personal-fixed-push-card"><span class="personal-fixed-push-name">'+escapeHtml(item.label)+'</span><input type="checkbox" data-personal-push-fixed="'+escapeHtml(item.key)+'" data-personal-push-fixed-keys="'+escapeHtml(JSON.stringify(item.keys))+'" '+(checked?"checked":"")+'></label></div>';
+    }).join(""):'<div class="personal-fixed-push-empty">고정보스 시간표에 등록된 항목이 없습니다.</div>';
+    installPersonalDayFilter("personalFixedPushBossOptions",":scope > div",item=>{
+      const key=item.querySelector("[data-personal-push-fixed]")?.dataset.personalPushFixed||"";
+      return Number(key.split(":")[1]||0);
+    });
+  }
+  personalPushSelectedDay=1;
+  personalPushSelectedTime="all";
+  renderPersonalPushWeeklyOptions();
+}
 function savePersonalPushWeeklySlot(input){
   let ids=[];try{ids=JSON.parse(input.dataset.personalPushDaySlot||"[]");}catch(_){}
   ids.forEach(id=>{personalPushWeeklyDraft["weekly_day:"+personalPushSelectedDay+":"+id]=input.checked;});
@@ -5667,6 +5696,18 @@ async function savePersonalAlertSettings(){
     let ids=[];try{ids=JSON.parse(el.dataset.personalWeeklySlot||"[]");}catch(_){}
     ids.forEach(id=>{bossSettings["weekly:"+id]=el.checked;});
   });
+  const pushBossSettings={...(myAlertSettings.push_boss_settings||{})};
+  document.querySelectorAll("#personalPushBossOptions [data-personal-push-boss]").forEach(el=>{
+    pushBossSettings[el.dataset.personalPushBoss]=el.checked;
+  });
+  document.querySelectorAll("#personalFixedPushBossOptions [data-personal-push-fixed]").forEach(el=>{
+    let entries=[];try{entries=JSON.parse(el.dataset.personalPushFixedKeys||"[]");}catch(_){}
+    entries.forEach(entry=>{pushBossSettings[entry.key]=el.checked;});
+  });
+  document.querySelectorAll("#personalPushWeeklyBossOptions [data-personal-push-day-slot]").forEach(el=>{
+    let ids=[];try{ids=JSON.parse(el.dataset.personalPushDaySlot||"[]");}catch(_){}
+    ids.forEach(id=>{pushBossSettings["weekly_day:"+personalPushSelectedDay+":"+id]=el.checked;});
+  });
   bossSettings.__field_voice_enabled = $("personalFieldVoiceEnabled").checked;
   bossSettings.__weekly_voice_enabled = true;
   bossSettings.__fixed_voice_enabled = $("personalFixedVoiceEnabled").checked;
@@ -5690,6 +5731,11 @@ async function savePersonalAlertSettings(){
 
     voice_name: $("personalVoiceSelect")?.value || myAlertSettings?.voice_name || "",
     boss_settings: bossSettings,
+    push_boss_settings: pushBossSettings,
+
+    push_quiet_hours_enabled: $("personalPushQuiet").checked,
+    push_quiet_hours_start: $("personalPushQuietStart").value || "22:00",
+    push_quiet_hours_end: $("personalPushQuietEnd").value || "08:00",
 
     voice_quiet_hours_enabled: $("personalVoiceQuiet").checked,
     voice_quiet_hours_start: $("personalVoiceQuietStart").value || "22:00",
