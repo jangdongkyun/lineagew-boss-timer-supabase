@@ -1318,6 +1318,57 @@ input,select{border-radius:8px;padding:9px 10px}
 #adminPersonalSettings #personalAlertModal #personalPushWeeklyBossOptions{display:grid!important}
 #adminPersonalSettings #personalAlertModal #personalPushAllOptions{margin-top:10px!important}
 
+
+/* 모바일 상단 관리 버튼은 한 줄에 4개 배치 */
+@media(max-width:600px){
+  header{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+    flex-wrap:nowrap;
+  }
+  header>div:first-child{width:100%}
+  header>.row{
+    width:100%;
+    min-width:0;
+    display:grid!important;
+    grid-template-columns:0.88fr 1fr 1.18fr 0.88fr;
+    gap:4px!important;
+    justify-content:stretch!important;
+    align-items:center;
+  }
+  header>.row>button{
+    width:100%;
+    min-width:0;
+    padding:8px 2px!important;
+    font-size:clamp(9px,2.8vw,11px)!important;
+    line-height:1.15;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    border-radius:7px;
+  }
+  #adminProfileBadge{
+    justify-content:center;
+    gap:3px!important;
+  }
+  #adminProfileNickname{
+    display:inline-block;
+    min-width:0;
+    max-width:calc(100% - 18px);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  #adminSettingsBtnLabel{
+    display:inline-block;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    vertical-align:bottom;
+  }
+}
 </style>
 </head>
 <body>
