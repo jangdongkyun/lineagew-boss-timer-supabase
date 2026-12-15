@@ -1422,16 +1422,9 @@ input,select{border-radius:8px;padding:9px 10px}
   <option value="혈법사">혈법사</option>
   <option value="무희">무희</option>
 </select>
-    <div style="margin-top:14px;padding:12px;border:1px solid #66552f;border-radius:10px;background:#172438">
-      <b style="display:block;margin-bottom:8px;color:#e8c879">직업군별 이미지 변경</b>
-      <label for="classImageTarget">이미지를 바꿀 직업군</label>
-      <select id="classImageTarget" style="width:100%;margin:5px 0 10px">
-        <option value="군주">군주</option><option value="기사">기사</option><option value="마법사">마법사</option><option value="요정">요정</option><option value="다크엘프">다크엘프</option><option value="수라">수라</option><option value="전사">전사</option><option value="총사">총사</option><option value="마격사">마격사</option><option value="성기사">성기사</option><option value="나찰">나찰</option><option value="귀검사">귀검사</option><option value="혈법사">혈법사</option><option value="무희">무희</option>
-      </select>
-      <img id="classImagePreview" alt="직업군 이미지 미리보기" style="display:block;width:76px;height:76px;object-fit:contain;margin:0 auto 10px">
-      <input id="classImageFile" type="file" accept="image/png,image/jpeg,image/webp" style="margin-bottom:8px">
-      <button type="button" class="ghost" id="resetClassImageBtn" style="width:100%">선택 직업군 기본 이미지로 복원</button>
-      <div class="muted" style="margin-top:7px">선택한 직업군 이미지는 이 관리자 브라우저에 저장됩니다. 이미지 파일은 2MB 이하를 권장합니다.</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px;border-radius:9px;background:#172438">
+      <img id="newClassPreview" alt="" style="display:none;width:54px;height:54px;object-fit:contain">
+      <span id="newClassPreviewLabel" class="muted">직업군을 선택하면 등록된 마크가 표시됩니다.</span>
     </div>
   </div>
 
@@ -3910,42 +3903,21 @@ const classMarkPaths = {
   "혈법사": "assets/classes/혈법사.png",
   "무희": "assets/classes/무희.png"
 };
-function getClassMarkOverrides(){
-  try{return JSON.parse(localStorage.getItem("botam_class_mark_overrides_v1")||"{}")||{};}catch(_){return {};}
-}
 function getClassMarkPath(job){
-  const custom=getClassMarkOverrides()[job];
-  return custom || classMarkPaths[job] || "";
+  return classMarkPaths[job] || "";
 }
-function refreshClassImagePreview(){
-  const job=document.getElementById("classImageTarget")?.value;
-  const preview=document.getElementById("classImagePreview");
-  if(!preview)return;
-  preview.src=getClassMarkPath(job)||"";
-  preview.style.display=preview.src?"block":"none";
+function refreshNewClassPreview(){
+  const job=document.getElementById("newClass")?.value||"";
+  const preview=document.getElementById("newClassPreview");
+  const label=document.getElementById("newClassPreviewLabel");
+  if(!preview||!label)return;
+  const path=getClassMarkPath(job);
+  preview.src=path;
+  preview.style.display=path?"block":"none";
+  label.textContent=job ? (path ? job+" 직업군 마크" : "등록된 직업군 마크가 없습니다.") : "직업군을 선택하면 등록된 마크가 표시됩니다.";
 }
-document.getElementById("classImageTarget")?.addEventListener("change",refreshClassImagePreview);
-document.getElementById("classImageFile")?.addEventListener("change",event=>{
-  const file=event.target.files?.[0]; if(!file)return;
-  if(!/^image\/(png|jpeg|webp)$/.test(file.type)){alert("PNG, JPG, WEBP 이미지 파일만 사용할 수 있습니다.");event.target.value="";return;}
-  if(file.size>2*1024*1024){alert("이미지는 2MB 이하 파일을 선택해 주세요.");event.target.value="";return;}
-  const reader=new FileReader();
-  reader.onload=()=>{
-    const job=document.getElementById("classImageTarget").value;
-    const overrides=getClassMarkOverrides();overrides[job]=String(reader.result||"");
-    try{localStorage.setItem("botam_class_mark_overrides_v1",JSON.stringify(overrides));refreshClassImagePreview();renderAll();alert(job+" 이미지가 변경되었습니다.");}
-    catch(error){alert("이미지 저장 공간이 부족합니다. 더 작은 이미지로 다시 시도해 주세요.");}
-  };
-  reader.onerror=()=>alert("이미지를 읽지 못했습니다.");
-  reader.readAsDataURL(file);
-});
-document.getElementById("resetClassImageBtn")?.addEventListener("click",()=>{
-  const job=document.getElementById("classImageTarget").value;
-  const overrides=getClassMarkOverrides();delete overrides[job];
-  try{localStorage.setItem("botam_class_mark_overrides_v1",JSON.stringify(overrides));refreshClassImagePreview();renderAll();alert(job+" 기본 이미지로 복원했습니다.");}
-  catch(error){alert("기본 이미지 복원에 실패했습니다.");}
-});
-refreshClassImagePreview();
+document.getElementById("newClass")?.addEventListener("change",refreshNewClassPreview);
+refreshNewClassPreview();
 
 
 async function loadAll(initialProfile=null){
