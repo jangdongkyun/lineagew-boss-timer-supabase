@@ -5727,12 +5727,10 @@ function renderAdminProfileBadge(){
   badge.style.display=visible ? "inline-flex" : "none";
   if(!visible) return;
   const job=profile?.character_class || "";
-  const jobIcons={
-    "군주":"👑","기사":"🛡️","마법사":"🔮","요정":"🏹","다크엘프":"🗡️",
-    "수라":"⚔️","전사":"⚔️","총사":"🔫","마격사":"🥊","성기사":"✨",
-    "나찰":"🔥","귀검사":"👹","혈법사":"🩸","무희":"💃"
-  };
-  $("adminProfileJobIcon").textContent=job ? (jobIcons[job] || "⚔️") : "";
+  const markPath=classMarkPaths[job] || "";
+  $("adminProfileJobIcon").innerHTML=markPath
+    ? `<img src="${markPath}" alt="${escapeHtml(job)}" title="${escapeHtml(job)}" style="width:22px;height:22px;object-fit:contain;vertical-align:middle">`
+    : "";
   $("adminProfileNickname").textContent=profile?.nickname || "관리자";
 }
 $("adminProfileBadge")?.addEventListener("click",()=>{
