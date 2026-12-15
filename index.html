@@ -1521,6 +1521,39 @@ input,select{border-radius:8px;padding:9px 10px}
   }
 }
 
+
+/* 웹: 컷 입력칸을 상단 남은 시간 숫자 칸과 같은 폭으로, 등록은 오른쪽 칸 전체 사용 */
+@media(min-width:701px){
+  #bossList .boss-card .boss-actions,
+  #bossSearchModalCard .boss-card .boss-actions{
+    grid-template-columns:minmax(0,1.05fr) minmax(0,.9fr) minmax(0,1fr)!important;
+    column-gap:8px!important;
+    row-gap:0!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time{
+    display:contents!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time input,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time input{
+    grid-column:2!important;
+    grid-row:1!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  #bossList .boss-card .boss-actions .cut-time button,
+  #bossSearchModalCard .boss-card .boss-actions .cut-time button{
+    grid-column:3!important;
+    grid-row:1!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+}
+
 </style>
 </head>
 <body>
