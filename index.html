@@ -5502,6 +5502,17 @@ body {
   overflow:hidden!important;
   text-overflow:ellipsis!important;
 }
+
+/* 미등록 횟수 표시를 현재컷 버튼과 같은 넓은 버튼형으로 */
+#bossList .unregistered-count{
+  display:block!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  text-align:center!important;
+  padding:4px 6px!important;
+  margin-top:4px!important;
+  border-radius:6px!important;
+}
 </style>
   ${bosses.length ? "" : '<p class="muted">등록된 필드보스가 없거나 목록을 불러오지 못했습니다.</p>'}
   <div class="personal-boss-grid">
