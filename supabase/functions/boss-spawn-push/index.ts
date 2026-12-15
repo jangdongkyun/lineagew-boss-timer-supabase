@@ -186,15 +186,39 @@ async function sendScheduledSpawn(body: Record<string, any>) {
       return json({ ok: true, sent: 0, skipped: true, reason: "no active admin" });
     }
     const [{ data: settings, error: settingsError }, { data: subscriptions, error: subsError }] = await Promise.all([
-      db.from("user_alert_settings").select("user_id,push_enabled,push_alert_spawn").in("user_id", adminIds),
+      db.from("user_alert_settings").select("user_id,push_enabled,push_alert_spawn,push_boss_settings,push_quiet_hours_enabled,push_quiet_hours_start,push_quiet_hours_end,timezone").in("user_id", adminIds),
       db.from("push_subscriptions").select("id,user_id,subscription").eq("enabled", true).in("user_id", adminIds)
     ]);
     if (settingsError) throw settingsError;
     if (subsError) throw subsError;
-    const enabledIds = new Set((settings || [])
-      .filter((row: any) => row.push_enabled === true && row.push_alert_spawn !== false)
-      .map((row: any) => String(row.user_id)));
-    const targets = (subscriptions || []).filter((row: any) => enabledIds.has(String(row.user_id)));
+    const settingsByUser = new Map((settings || []).map((row: any) => [String(row.user_id), row]));
+    const isInQuietHours = (row: any, now = new Date()) => {
+      if (row.push_quiet_hours_enabled !== true) return false;
+      const timezone = String(row.timezone || "Asia/Seoul");
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).formatToParts(now);
+      const values: Record<string, string> = {};
+      for (const part of parts) values[part.type] = part.value;
+      const current = Number(values.hour || 0) * 60 + Number(values.minute || 0);
+      const toMinutes = (value: unknown, fallback: string) => {
+        const match = String(value || fallback).match(/^(\d{1,2}):(\d{2})/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : 22 * 60;
+      };
+      const start = toMinutes(row.push_quiet_hours_start, "22:00");
+      const end = toMinutes(row.push_quiet_hours_end, "08:00");
+      if (start === end) return true;
+      return start < end ? current >= start && current < end : current >= start || current < end;
+    };
+    const targets = (subscriptions || []).filter((row: any) => {
+      const setting: any = settingsByUser.get(String(row.user_id));
+      if (!setting || setting.push_enabled !== true || setting.push_alert_spawn === false) return false;
+      const bossSettings = setting.push_boss_settings && typeof setting.push_boss_settings === "object"
+        ? setting.push_boss_settings : {};
+      if (bossSettings[bossId] === false) return false;
+      if (isInQuietHours(setting)) return false;
+      return true;
+    });
     if (!targets.length) {
       await db.from("boss_spawn_push_jobs").update({ status: "skipped", updated_at: new Date().toISOString() }).eq("boss_id", bossId);
       return json({ ok: true, sent: 0, skipped: true, reason: "no enabled admin device" });
