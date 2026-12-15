@@ -4954,6 +4954,7 @@ async function openPersonalAlertSettings(){
   // 관리자와 일반 회원 모두 동일한 개인 음성 알림 설정창을 사용합니다.
   // 설정 데이터 조회를 기다리지 않고 모달부터 즉시 표시합니다.
   ensurePersonalAlertUI();
+  mountAdminPersonalSettings();
 
   if(!user){
     alert("로그인 후 개인 알림 설정을 열 수 있습니다.");
