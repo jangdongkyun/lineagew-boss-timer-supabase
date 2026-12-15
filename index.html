@@ -4686,7 +4686,7 @@ function ensurePersonalAlertUI(){
       <hr>
       <div class="muted" style="margin:12px 0">앱 푸시는 기기별로 등록됩니다. 푸시 ON을 누르면 이 기기의 알림 권한을 요청합니다.</div>
       <label><input type="checkbox" id="personalPushEnabled"> Chrome 기기 알림 사용</label>
-      <p class="muted" style="margin:6px 0 10px">무료 Chrome 기기 알림은 보탐봇 화면이 실행 중일 때 작동합니다. 앱을 완전히 종료한 뒤의 예약 발송은 지원하지 않습니다.</p>
+      <p class="muted" style="margin:6px 0 10px">일반 사용자는 화면 실행 중 Chrome 알림을 받고, 관리자 계정은 푸시 ON과 브라우저 권한 허용 시 앱 종료 중에도 보스 출현 푸시를 받을 수 있습니다.</p>
       <div id="personalPushPermissionMessage" class="muted" style="font-size:12px;margin:7px 0 12px">보탐봇이 실행 중일 때 음성 알림 시각에 함께 표시됩니다.</div>
       <div id="personalPushAllOptions" style="display:none">
       <div id="personalPushOptions" style="margin-top:10px">
@@ -4752,7 +4752,12 @@ function ensurePersonalAlertUI(){
     voiceTestBtn.type="button";voiceTestBtn.className="ghost";
     voiceTestBtn.textContent="🔊 음성 테스트";voiceTestBtn.dataset.personalVoiceTest="1";
     voiceTestBtn.style.cssText="padding:12px 6px;font-weight:800";
-    testBar.append(voiceTestBtn);
+    const pushTestBtn=document.createElement("button");
+    pushTestBtn.type="button";pushTestBtn.className="ghost";
+    pushTestBtn.textContent="🔔 앱 종료 푸시 테스트";pushTestBtn.dataset.personalPushTest="1";
+    pushTestBtn.style.cssText="padding:12px 6px;font-weight:800";
+    pushTestBtn.hidden=!!user?.isPublic;
+    testBar.append(voiceTestBtn,pushTestBtn);
     const modalHeader=modal.querySelector(":scope > div > .row");
     if(modalHeader)modalHeader.insertAdjacentElement("afterend",testBar);
     updatePersonalAlertTestButtons();
@@ -4849,8 +4854,28 @@ function ensurePersonalAlertUI(){
     });
   })();
 // 개인 알림 설정 버튼 이벤트 연결
-modal.addEventListener("click",event=>{
-  if(event.target.closest("[data-personal-voice-test]")) previewPersonalVoice();
+modal.addEventListener("click",async event=>{
+  if(event.target.closest("[data-personal-voice-test]")){previewPersonalVoice();return;}
+  if(event.target.closest("[data-personal-push-test]")){
+    const btn=event.target.closest("[data-personal-push-test]");
+    if(!user || user.isPublic){alert("관리자 로그인 후 테스트할 수 있습니다.");return;}
+    if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)){
+      alert("이 브라우저는 앱 종료 푸시를 지원하지 않습니다.");return;
+    }
+    if(Notification.permission!=="granted"){alert("먼저 푸시 ON을 눌러 브라우저 알림 권한을 허용해 주세요.");return;}
+    btn.disabled=true;
+    try{
+      const registration=await navigator.serviceWorker.ready;
+      const subscription=await registration.pushManager.getSubscription();
+      if(!subscription) throw new Error("이 기기의 푸시 구독이 없습니다. 먼저 푸시 ON을 눌러 주세요.");
+      const result=await window.botamSupabaseAPI.testAdminPushDevice(subscription.endpoint);
+      if(result?.sent>0) alert("테스트 푸시를 발송했어요. 앱을 닫아도 알림이 도착하는지 확인해 주세요.");
+      else alert("테스트 푸시 발송 결과를 확인하지 못했습니다.");
+    }catch(error){
+      console.error("앱 종료 푸시 테스트 실패:",error);
+      alert("푸시 테스트 실패: "+(error.message||error));
+    }finally{btn.disabled=false;}
+  }
 });
 $("refreshPersonalVoices")?.addEventListener("click",()=>{
   loadPersonalVoiceList();
