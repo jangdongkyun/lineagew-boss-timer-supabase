@@ -5538,6 +5538,62 @@ body {
   }
 }
 
+/* 최종 보스명 배치: 첫 번째 정보 칸의 정중앙, 별명은 작고 단정하게 아래 배치 */
+#bossList .boss-main,
+#bossSearchModalCard .boss-main{
+  grid-column:1!important;
+  grid-row:1!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  justify-self:stretch!important;
+  align-self:center!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  text-align:center!important;
+  padding:0 3px!important;
+  gap:3px!important;
+}
+#bossList .boss-name,
+#bossSearchModalCard .boss-name{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  text-align:center!important;
+  text-indent:0!important;
+  font-size:14px!important;
+  line-height:1.2!important;
+  font-weight:900!important;
+  white-space:normal!important;
+  word-break:keep-all!important;
+  overflow-wrap:anywhere!important;
+}
+#bossList .boss-alias,
+#bossSearchModalCard .boss-alias{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  margin:0!important;
+  text-align:center!important;
+  font-size:8px!important;
+  line-height:1.15!important;
+  font-weight:500!important;
+  opacity:.78;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+@media(max-width:380px){
+  #bossList .boss-name,#bossSearchModalCard .boss-name{font-size:12px!important}
+  #bossList .boss-alias,#bossSearchModalCard .boss-alias{font-size:7px!important}
+}
+
 /* 미등록 횟수 표시를 현재컷 버튼과 같은 넓은 버튼형으로 */
 #bossList .unregistered-count{
   display:block!important;
